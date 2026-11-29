@@ -114,8 +114,13 @@ struct ConversationListColumn: View {
 
     var body: some View {
         let listing = self.listing
-        content(listing)
-            .safeAreaBar(edge: .top) { header }
+        // Header above the content, not a `safeAreaBar` on it: the content switches between the list and the empty state
+        // (a search with no result), and the bar was rebuilt with it, taking the focus out of the search field mid-word.
+        VStack(spacing: 0) {
+            header
+            content(listing)
+                .frame(maxHeight: .infinity)
+        }
             .columnTitle(title, subtitle: subtitle(listing))
             // A column whose toolbar holds nothing but the title lets the title grow into the next section on macOS 27, which pushed
             // the chat header to the right beside its buttons; the spacer takes this section's slack instead.
@@ -159,6 +164,7 @@ struct ConversationListColumn: View {
             }
         }
         .padding(.horizontal, 12)
+        .padding(.top, 8)
         .padding(.bottom, 8)
         .animation(.smooth(duration: 0.2), value: activeLabel?.id)
     }

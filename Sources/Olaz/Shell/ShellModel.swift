@@ -79,7 +79,8 @@ final class ShellModel {
     var destination: SidebarDestination = .inbox
     /// The conversation shown in the detail column (conversation-list destinations).
     var selection: String?
-    var columns: NavigationSplitViewVisibility = .all
+    /// The sidebar starts hidden (list + chat); the toolbar button / ⌃⌘S brings it back.
+    var columns: NavigationSplitViewVisibility = .doubleColumn
     /// Conversation info inspector (⌥⌘I).
     var showInspector = false
     /// The window holds the inspector's room: its minimum width includes the inspector, from the end of the widening until the

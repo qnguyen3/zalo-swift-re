@@ -619,7 +619,22 @@ struct ComposerTextView: NSViewRepresentable {
         context.coordinator.parent = self
         guard let tv = scroll.documentView as? NSTextView else { return }
         handle?.textView = tv
-        if tv.string != text, tv.hasMarkedText() {
+        if text.isEmpty, !tv.string.isEmpty, tv.hasMarkedText() {
+            // Cleared from outside (sent, sticker suggestion taken) while the input method still holds a syllable: deferring left the
+            // old text in the field under the placeholder (ghost text) until the next keystroke. Drop the composition and clear now.
+            context.coordinator.pending = nil
+            tv.unmarkText()
+            tv.inputContext?.discardMarkedText()
+            context.coordinator.applyingExternal = true
+            Self.setContent(tv, text: "", mentions: [])
+            context.coordinator.applyingExternal = false
+            context.coordinator.undo.removeAllActions()
+            DispatchQueue.main.async { [weak coordinator = context.coordinator, weak tv] in
+                guard let tv else { return }
+                coordinator?.syncMentions(tv)
+                coordinator?.refreshQuery(tv)
+            }
+        } else if tv.string != text, tv.hasMarkedText() {
             // IME composition in progress: keep the external text until it is committed (`textDidChange`).
             context.coordinator.deferExternal(base: tv.string, text: text, mentions: mentions)
         } else if tv.string != text {
