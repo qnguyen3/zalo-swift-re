@@ -230,3 +230,64 @@ struct RemoteAvatar: View {
         .clipShape(Circle())
     }
 }
+
+/// A conversation's avatar; a group on Zalo's default avatar shows its members like the official clients.
+struct ConversationAvatar: View {
+    let conversation: ZaloEngine.ConversationSummary
+    var size: CGFloat = 40
+
+    var body: some View {
+        if conversation.avatar == nil, !conversation.memberAvatars.isEmpty {
+            GroupMemberAvatar(photos: conversation.memberAvatars, memberCount: conversation.members, size: size)
+        } else {
+            RemoteAvatar(url: conversation.avatar, name: conversation.displayName, size: size)
+        }
+    }
+}
+
+/// Official member collage: 2 diagonal, 3 as a triangle, 4 in a grid; past 4 members the last tile counts them.
+struct GroupMemberAvatar: View {
+    let photos: [URL]
+    let memberCount: Int
+    let size: CGFloat
+
+    private enum Tile: Hashable { case photo(URL, Int), counter(String) }
+
+    private var tiles: [Tile] {
+        var tiles = photos.prefix(4).enumerated().map { Tile.photo($0.element, $0.offset) }
+        if memberCount > 4 { tiles = Array(tiles.prefix(3)) + [.counter(memberCount > 99 ? "99+" : "\(memberCount)")] }
+        else if tiles.count == 1 { tiles.append(.counter("1")) }
+        return tiles
+    }
+
+    var body: some View {
+        let tiles = tiles
+        let tile = size * (tiles.count == 2 ? 0.6 : 0.54)
+        let o = (size - tile) / 2
+        let offsets: [CGSize] = switch tiles.count {
+        case 2: [CGSize(width: -o, height: -o), CGSize(width: o, height: o)]
+        case 3: [CGSize(width: 0, height: -o), CGSize(width: -o, height: o * 0.8), CGSize(width: o, height: o * 0.8)]
+        default: [CGSize(width: -o, height: -o), CGSize(width: o, height: -o), CGSize(width: -o, height: o), CGSize(width: o, height: o)]
+        }
+        ZStack {
+            ForEach(Array(tiles.enumerated()), id: \.element) { index, item in
+                Group {
+                    switch item {
+                    case .photo(let url, _):
+                        RemoteAvatar(url: url, name: "", size: tile)
+                    case .counter(let text):
+                        Text(text)
+                            .font(.system(size: tile * (text.count > 2 ? 0.32 : 0.4), weight: .semibold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .frame(width: tile, height: tile)
+                            .background(Circle().fill(.quaternary))
+                    }
+                }
+                .background(Circle().fill(Color(nsColor: .windowBackgroundColor)))
+                .overlay(Circle().strokeBorder(Color(nsColor: .windowBackgroundColor), lineWidth: max(1, size / 40)))
+                .offset(offsets[index])
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}

@@ -131,7 +131,7 @@ struct ChatView: View {
     /// Avatar, name and subtitle: the first toolbar item of the chat column.
     private func header(subtitle: String) -> some View {
         HStack(spacing: 10) {
-            RemoteAvatar(url: conversation.avatar, name: conversation.displayName, size: 30)
+            ConversationAvatar(conversation: conversation, size: 30)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {
                     Text(conversation.displayName)

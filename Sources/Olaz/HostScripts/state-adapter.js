@@ -150,6 +150,23 @@
           };
         };
         const safe = (fn, d) => { try { const v = fn(); return v === undefined ? d : v; } catch { return d; } };
+        // Official group avatar rule (getAvatarFromConversation + the zavatar member picker): a group still on Zalo's
+        // default avatar shows up to 4 members, or 3 + a member counter past 4 (creator first, self left out).
+        const groupAvatar = (m, id) => {
+          const g = safe(() => m.groups.getMiniInfoGroup(id), null) || {};
+          if (g.avatar && !g.defaultAvatar) return { avatar: String(g.avatar), memberAvatars: [] };
+          const top = Array.isArray(g.topMember) ? g.topMember : [];
+          const total = Number(g.totalMember) || top.length;
+          const url = (t) => String(safe(() => m.friends.getAvatar(String(t.id)), '') || t.avatar || '');
+          let picked = top.slice(0, 4);
+          if (total > 4) {
+            const me = String(safe(() => window.__zaloStore.getState().user.userId, '') || '');
+            const ordered = top.slice().sort((a, b) => (String(b.id) === String(g.creatorId)) - (String(a.id) === String(g.creatorId)));
+            const others = ordered.filter((t) => String(t.id) !== me || String(g.creatorId) === me);
+            picked = (others.length >= 3 ? others : ordered).slice(0, 3);
+          }
+          return picked.length ? { avatar: '', memberAvatars: picked.map(url) } : { avatar: String(g.avatar || ''), memberAvatars: [] };
+        };
         // Official preview formatter: module exporting `a(previewItem, opts) -> {icon, message,
         // isSystemicMessage, systemicMessageArgs}` (the helper the conversation-list item calls; it
         // switches on messageType with STR_*_NO_BRACKET strings). Found by source signature (cached);
@@ -261,9 +278,11 @@
             const name = safe(() => (isGroup ? m.groups.getDName(id) : m.friends.getDName(id)), '');
             if (!name && !isGroup) missing.push(id);
             const u = safe(() => m.unread.getUnreadByConvIdSync(id), null);
+            const ga = isGroup ? groupAvatar(m, id) : null;
             const row = {
               id: String(id), isGroup, name: name || '',
-              avatar: safe(() => (isGroup ? m.groups.getAvatarGroup(id) : m.friends.getAvatar(id)), '') || '',
+              avatar: ga ? ga.avatar : safe(() => m.friends.getAvatar(id), '') || '',
+              memberAvatars: ga ? ga.memberAvatars : [],
               pinned: !!c.pinned, members: isGroup ? safe(() => m.groups.getTotalMember(id), 0) : 0,
               unread: (u && (u.smsUnreadCount || 0)) || 0,
               preview: previewOf(m, id),

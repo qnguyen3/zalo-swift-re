@@ -264,7 +264,7 @@ struct ScreenshotShareSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16)).foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                RemoteAvatar(url: conversation.avatar, name: conversation.displayName, size: 30)
+                ConversationAvatar(conversation: conversation, size: 30)
                 Text(title(of: conversation)).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 0)
             }

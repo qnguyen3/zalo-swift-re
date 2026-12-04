@@ -99,8 +99,8 @@ var webkit = { messageHandlers: { zstate: { postMessage: function (s) { posts.pu
         setInterval = function (f) { __intervals.push(f); return __intervals.length; };
         var runIntervals = function () { __intervals.forEach(function (f) { f(); }); };
         var document = { body: {} };
-        var previews = new Map(), convs = new Map(), unread = new Map(), formatCalls = 0;
-        var io = { getFriendManagerModule: async function () { return { default: { getDName: function (id) { return 'Bạn ' + id; }, getAvatar: function (id) { return 'https://a/' + id; } } }; }, getGroupManagerModule: async function () { return { default: { getDName: function (id) { return 'Nhóm ' + id; }, getAvatarGroup: function () { return ''; }, getTotalMember: function () { return 3; } } }; } };
+        var previews = new Map(), convs = new Map(), unread = new Map(), formatCalls = 0, minis = {};
+        var io = { getFriendManagerModule: async function () { return { default: { getDName: function (id) { return 'Bạn ' + id; }, getAvatar: function (id) { return 'https://a/' + id; } } }; }, getGroupManagerModule: async function () { return { default: { getDName: function (id) { return 'Nhóm ' + id; }, getAvatarGroup: function () { return ''; }, getTotalMember: function () { return 3; }, getMiniInfoGroup: function (id) { return minis[id]; } } }; } };
         var convMgr = { getConvByIdSync: function () {}, addOrUpdateConv: function () {}, data: convs };
         var unreadMgr = { getUnreadByConvIdSync: function (id) { return { smsUnreadCount: unread.get(id) || 0 }; } };
         var previewMgr = { convertDBMessageToPreviewItem: function () {}, data: previews };
@@ -151,5 +151,22 @@ var webkit = { messageHandlers: { zstate: { postMessage: function (s) { posts.pu
         h.ctx.evaluateScript("posts = []; convs.delete('u5');")
         tick(h)
         #expect(h.text("JSON.stringify(listPosts().map(function (p) { return p.removed; }))") == #"[["u5"]]"#)
+    }
+
+    @Test func groupsOnTheDefaultAvatarSendMemberPhotosLikeTheOfficialPicker() {
+        let h = harness()
+        h.ctx.evaluateScript("""
+        var mem = function (id) { return { id: id, avatar: 'https://m/' + id }; };
+        convs.set('g1', { isGroup: true }); minis.g1 = { avatar: 'https://g/own', defaultAvatar: false, topMember: [mem('x')], totalMember: 2 };
+        convs.set('g2', { isGroup: true }); minis.g2 = { avatar: 'https://g/default', defaultAvatar: true, topMember: [mem('a'), mem('b'), mem('c')], totalMember: 3 };
+        convs.set('g3', { isGroup: true }); minis.g3 = { avatar: '', creatorId: 'c', topMember: [mem('me1'), mem('a'), mem('b'), mem('c'), mem('d')], totalMember: 12 };
+        var row = function (id) { var r = listPosts().map(function (p) { return p.conversations; }).reduce(function (a, b) { return a.concat(b); }, []).filter(function (c) { return c.id === id; })[0]; return r.avatar + '|' + r.memberAvatars.join(','); };
+        """)
+        tick(h)
+        #expect(h.failures.isEmpty, "\(h.failures)")
+        #expect(h.text("row('g1')") == "https://g/own|")
+        #expect(h.text("row('g2')") == "|https://a/a,https://a/b,https://a/c")
+        // Past 4 members: creator first, self left out, 3 photos (the 4th tile is the counter).
+        #expect(h.text("row('g3')") == "|https://a/c,https://a/a,https://a/b")
     }
 }

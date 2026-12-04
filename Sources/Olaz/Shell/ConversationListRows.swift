@@ -2,7 +2,7 @@ import SwiftUI
 
 // Rows of the conversation list column: the two-line row, the Messages-style pinned tile and the swipe actions.
 
-/// Conversation avatar: remote photo, tinted cloud for "Cloud của tôi", and a small people badge on groups.
+/// Conversation avatar: remote photo or member collage, tinted cloud for "Cloud của tôi", and a people badge on groups with a photo.
 struct ConversationListAvatar: View {
     let conversation: ZaloEngine.ConversationSummary
     let size: CGFloat
@@ -17,11 +17,11 @@ struct ConversationListAvatar: View {
                     .frame(width: size, height: size)
                     .background(Circle().fill(.tint))
             } else {
-                RemoteAvatar(url: conversation.avatar, name: conversation.displayName, size: size)
+                ConversationAvatar(conversation: conversation, size: size)
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if conversation.isGroup && !isSelf {
+            if conversation.isGroup && conversation.avatar != nil && !isSelf {
                 let badge = max(15, size * 0.34)
                 Image(systemName: "person.2.fill")
                     .font(.system(size: badge * 0.46, weight: .bold))

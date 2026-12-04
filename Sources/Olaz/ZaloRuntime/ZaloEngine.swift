@@ -64,6 +64,8 @@ final class ZaloEngine {
         var members: Int
         var unread: Int
         var preview: Preview?
+        /// Member photos for a group on Zalo's default avatar (`avatar` is nil then); see `ConversationAvatar`.
+        var memberAvatars: [URL] = []
 
         var displayName: String { name.isEmpty ? (isGroup ? "Nhóm" : "Người dùng Zalo") : name }
     }
@@ -545,7 +547,8 @@ final class ZaloEngine {
             pinned: (row["pinned"] as? NSNumber)?.boolValue ?? false,
             members: (row["members"] as? NSNumber)?.intValue ?? 0,
             unread: (row["unread"] as? NSNumber)?.intValue ?? 0,
-            preview: preview
+            preview: preview,
+            memberAvatars: (row["memberAvatars"] as? [String] ?? []).compactMap { $0.isEmpty ? nil : URL(string: $0) }
         )
     }
 
