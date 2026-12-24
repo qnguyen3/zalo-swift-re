@@ -431,6 +431,14 @@ final class NetworkProxy: NSObject, WKScriptMessageHandlerWithReply {
                 socketTrace?("ws#\(id) helper handshake ok (protocol \(negotiated))")
                 emit(id, "open", ["protocol": negotiated])
             } catch let FingerprintProxy.Error.requestFailed(message, _) {
+                if message.localizedCaseInsensitiveContains("please implement this method") {
+                    guard case .helper? = sockets[id] else { return }
+                    FingerprintProxy.shared.removeWebSocketHandler(id: id)
+                    sockets.removeValue(forKey: id)
+                    socketTrace?("ws#\(id) helper websocket unimplemented — falling back to URLSession")
+                    openSocketViaURLSession(id: id, url: url, protocols: protocols)
+                    return
+                }
                 // The upstream refused the upgrade: a real result, like a failed URLSession handshake.
                 sockets.removeValue(forKey: id)
                 FingerprintProxy.shared.removeWebSocketHandler(id: id)
